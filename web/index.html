@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8ddd0">
+<title>Radio</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1' y='3' width='14' height='10' rx='2' fill='%23c4856a'/%3E%3Ccircle cx='5' cy='8' r='2' fill='%232a2420'/%3E%3Ccircle cx='11' cy='8' r='2' fill='%232a2420'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="radio.css">
+</head>
+<body>
+<main id="app">
+  <header class="top">
+    <span class="air"><i></i><b id="station">Radio</b></span>
+    <button type="button" id="openSheet" data-t="episodes">Episodes</button>
+  </header>
+
+  <section class="deck" id="deck">
+    <div class="label" id="label">✦ <span id="epTitle"></span></div>
+    <div class="window">
+      <div class="reels">
+        <div class="reel" id="reelL"><s></s><i></i></div>
+        <div class="tape"></div>
+        <div class="reel" id="reelR"><s></s><i></i></div>
+      </div>
+      <div class="now" id="now"><b></b><em></em></div>
+    </div>
+    <div class="ctl">
+      <button type="button" id="prev" aria-label="Back"><svg viewBox="0 0 16 16"><rect x="0" y="3" width="2.5" height="10" rx=".5"/><path d="M14 3 5 8l9 5z"/></svg></button>
+      <button type="button" id="play" class="main" aria-label="Play"><svg viewBox="0 0 16 16" id="playIcon"><path d="M4 2l10 6-10 6z"/></svg></button>
+      <button type="button" id="next" aria-label="Skip"><svg viewBox="0 0 16 16"><rect x="13.5" y="3" width="2.5" height="10" rx=".5"/><path d="M2 3l9 5-9 5z"/></svg></button>
+    </div>
+    <div class="dots" id="dots"></div>
+  </section>
+
+  <section class="words" id="words"><p class="hint" id="hint"></p></section>
+  <div id="embed" class="embed" hidden></div>
+
+  <form class="mail" id="mail">
+    <textarea id="letter" rows="1" maxlength="1000"></textarea>
+    <button type="submit" data-t="send">Send</button>
+  </form>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="in">
+    <nav class="tabs"><button type="button" data-tab="eps" data-t="episodes">Episodes</button><button type="button" data-tab="notes" data-t="notes">Notes</button><button type="button" class="x" id="closeSheet">×</button></nav>
+    <div id="tab-eps">
+      <button type="button" class="new" id="newEp"></button>
+      <div id="epList"></div>
+      <label class="sw"><input type="checkbox" id="secret"> <span data-t="secret"></span></label>
+    </div>
+    <div id="tab-notes" hidden>
+      <p class="small" data-t="notesHelp"></p>
+      <form id="noteForm"><textarea id="noteText" rows="3" maxlength="1500"></textarea><button type="submit" data-t="save">Save</button></form>
+      <div id="noteList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="login" id="login" hidden>
+  <form id="loginForm"><b id="loginTitle">Radio</b><input id="key" type="password" autocomplete="current-password"><button type="submit" data-t="enter">Enter</button><p id="loginErr"></p></form>
+</div>
+
+<audio id="audio" preload="auto" playsinline></audio>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "radio-for-two",
+  "version": "1.0.0",
+  "description": "A late-night radio hosted by your AI, for an audience of one. It talks, plays songs (NetEase, Spotify or your own files), reads your letters on air, and can secretly record an episode while you sleep.",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/server.js",
+    "mcp": "node --env-file-if-exists=.env server/mcp-stdio.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  }
+}

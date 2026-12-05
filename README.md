@@ -1,0 +1,140 @@
+# radio-for-two · 只有一个听众的深夜电台
+
+你的 AI 当主持人，你是唯一的听众。
+
+- 按一下播放，他排一期节目：说几段话，中间放几首歌，偶尔安静几秒。
+- 你边听边写信，他马上在下一段回你。
+- 可以让他半夜偷偷录一期，第二天留给你打开。
+- 你平时聊天的那个 AI 也能连上来：给电台留近况，也能看电台放了什么、你写了什么。
+
+*English below.*
+
+![磁带机](docs/deck.png)
+
+---
+
+## 要准备什么
+
+| | 必须吗 | 是什么 |
+|---|---|---|
+| 一台能跑 Node 22 的电脑或服务器 | 必须 | 电台就是一个小程序 |
+| Claude 或 ChatGPT 的 API key | 必须（试玩可以不要） | 主持人用它想今晚说什么 |
+| ElevenLabs 或 OpenAI 的 key | 可选 | 让他开口说话；不接就只显示字 |
+| 歌 | 可选，三条路可以一起开 | 自己的 mp3 / 网易云 / Spotify |
+
+## 装起来
+
+```bash
+git clone https://github.com/lucienkeke-jj/radio-for-two
+cd radio-for-two
+npm install
+cp .env.example .env              # 填 key 和名字
+cp persona.example.md persona.md  # 写他是谁、你是谁
+npm start
+```
+
+打开 `http://127.0.0.1:8025`。第一次启动终端里会打印两把钥匙：
+
+- `HUMAN_KEY`：页面上输一次，之后记住。
+- `AI_KEY`：给你的 AI 连 MCP 用。
+
+**只想先看看样子：** `.env` 里写 `HOST_PROVIDER=demo`，不用任何 key，会放一期示范节目。
+
+**用手机听：** `.env` 里写 `HOST=0.0.0.0`，手机连同一个 Wi-Fi，打开 `http://电脑的IP:8025`。出门也想听，就放到服务器上，前面加一层 https（比如 Caddy）。
+
+## persona.md：他是谁
+
+这一页就是主持人知道的全部：他是谁、你是谁、你们之间怎样、你爱听什么。
+
+- 写什么语言，他就用什么语言主持。
+- 写得越具体，他越像他。
+- 可以直接贴你平时给 AI 的人设。
+- 他只说这页和「近况」里真有的事，不会编你们的回忆。
+
+## 歌
+
+主持人点歌的时候，按这个顺序找：自己的歌库编号 → 网易云 → Spotify。
+
+**自己的歌**
+放进 `music/` 文件夹，文件名写成「歌名 - 歌手.mp3」。他会看到歌单，按编号点。
+
+**网易云**
+网易云没有给外人用的正式接口。大家用的是一个民间开源项目 [NeteaseCloudMusicApi](https://www.npmjs.com/search?q=NeteaseCloudMusicApi)：自己在电脑上跑起来，再登录自己的账号。
+
+- 好处：能搜整个网易云，歌直接在页面里放，一首接一首。
+- 坏处：它是非官方的，网易随时可能让它失效；要用你自己的账号登录，有被网易注意到的风险。这个仓库不包含它，装不装你自己决定。
+- 填法：`NETEASE_API` 填它的地址；会员歌要填 `NETEASE_COOKIE`；人在国外要填 `NETEASE_REAL_IP`（一个国内 IP），不然很多歌放不了。
+- 放不了的歌，页面上会给一个「去听」的链接和「跳过」。
+
+**Spotify**
+`SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` 只用来搜歌（去 Spotify 开发者后台建一个应用就有）。放歌用的是 Spotify 官方的嵌入播放器：
+
+- 浏览器里登录了 Spotify 会员，放整首。
+- 没登录只有 30 秒试听。
+- 有的手机要你在小框里自己点一下播放。
+
+## 嗓子
+
+- **ElevenLabs**：填 `ELEVENLABS_API_KEY` 和 `ELEVENLABS_VOICE_ID`，可以用你自己做的声音。
+- **OpenAI**：`VOICE_PROVIDER=openai`。
+- 都不填：只显示字，不出声。
+
+## 让你的 AI 连上电台（MCP）
+
+电台给 AI 两个工具：
+
+- `radio_note`：留一条近况，主持人下一期开台前会读。比如「她今天面试，很紧张」。
+- `radio_recent`：看最近几期放了什么歌、主持人说了什么、你写了什么信。你跟它聊起电台时，它就接得上。
+
+连法：
+
+- **Claude.ai / ChatGPT（开发者模式）的自定义连接器**：地址填 `https://你的域名/mcp/你的AI_KEY`。这两个只能连公网上的 https 地址。
+- **Claude Desktop / Claude Code（本机）**：用 stdio 小桥：
+  ```json
+  { "mcpServers": { "radio": { "command": "node", "args": ["/路径/radio-for-two/server/mcp-stdio.js"],
+      "env": { "RADIO_URL": "http://127.0.0.1:8025", "AI_KEY": "你的AI_KEY" } } } }
+  ```
+- **其他能连 MCP 的**：`POST /mcp`，请求头 `Authorization: Bearer AI_KEY`。
+
+**另一个方向**：`RADIO_WEBHOOK` 填一个地址，你听完一期、或者他偷偷录好一期，电台会往那里发一条消息（放了哪些歌、你写了什么）。可以接到你们的聊天里。
+
+## 花多少钱
+
+- 一期节目大约是一次长一点的对话。主持人能看到的东西（人设、近况、最近几期）放在提示词缓存里，节目中间来信只要很少的钱。
+- 我们家用 Claude Opus 主持，一期大约两毛多美元，来信回一段约两美分。想省钱用 `claude-sonnet-5-5`。
+- `DAILY_LIMIT` 限制一天最多开几期（默认 6），免得手滑。
+
+## 来历
+
+这是我们家里的电台的「后端 + 一个磁带样子的页面」。家里那一版有窗、铜座和萤火虫，太私人了，所以没有放进来。磁带页面来自我们家放歌的地方 Crosstalk。
+
+## 许可
+
+MIT。
+
+---
+
+# English
+
+A late-night radio show hosted by your AI, for an audience of one.
+
+- Press play and the host builds an episode: a few things said, a few songs in between, a few seconds of quiet now and then.
+- Write a letter while you listen, and the host answers you in the next segment.
+- Let the host secretly record an episode at night for you to find in the morning.
+- The AI you chat with can connect too: leave notes for the radio, and see what was played and what you wrote.
+
+**You need:** Node 22+, and a Claude or OpenAI API key (or `HOST_PROVIDER=demo` to just look around). Optional: ElevenLabs or OpenAI for a voice; songs from your own files, NetEase Cloud Music (through your own unofficial NeteaseCloudMusicApi), or Spotify (search via a client-credentials app, playback via Spotify's embed: full tracks if the browser is logged in to Premium, 30-second previews otherwise).
+
+```bash
+npm install
+cp .env.example .env && cp persona.example.md persona.md
+npm start   # http://127.0.0.1:8025
+```
+
+**persona.md** is everything the host knows: who they are, who you are, what you like. The host speaks the language it is written in, and only talks about shared life that is actually in the persona or the notes.
+
+**MCP tools** for your AI: `radio_note` (leave a note the host reads before the next episode) and `radio_recent` (recent episodes, songs, what the host said, your letters). Remote: `POST /mcp` with `Authorization: Bearer AI_KEY`, or `/mcp/<AI_KEY>` for connectors that cannot set headers. Local stdio clients: `server/mcp-stdio.js`. `RADIO_WEBHOOK` gets a POST when you finish an episode or a secret one is ready.
+
+**Cost:** about one longer conversation per episode; letters mid-show are cheap because the context is prompt-cached. `DAILY_LIMIT` caps episodes per day.
+
+MIT licensed.

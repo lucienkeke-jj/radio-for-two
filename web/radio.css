@@ -1,0 +1,103 @@
+/* 磁带机：米色机身、深色磁带窗、两个会转的卷轴、陶土色播放键。/ A beige cassette deck with a dark tape window. */
+:root {
+  --paper: #efe7db; --body1: #e8ddd0; --body2: #d8ccba; --edge: #d0c4b0;
+  --ink: #3a2e22; --soft: #a09080; --faint: #b8a898;
+  --win1: #2a2420; --win2: #1a1815; --clay: #c4856a; --clay2: #b87a60;
+  --serif: "Cormorant Garamond", "Noto Serif SC", "Songti SC", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); color: var(--ink); font-family: var(--serif); -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+textarea, input { font: inherit; color: inherit; }
+
+#app { max-width: 460px; min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top) + 10px) 18px calc(env(safe-area-inset-bottom) + 14px); }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 6px 2px 14px; font-size: 14px; letter-spacing: .14em; color: var(--soft); }
+.air { display: inline-flex; gap: 8px; align-items: center; text-transform: uppercase; }
+.air b { font-weight: 600; color: var(--ink); }
+.air i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--soft); }
+.on .air i { background: var(--clay); border-color: var(--clay); box-shadow: 0 0 6px var(--clay); }
+.top button { padding: 6px 4px; letter-spacing: .08em; }
+
+/* 机身 */
+.deck { background: linear-gradient(180deg, var(--body1), var(--body2)); border: 1px solid var(--edge); border-radius: 22px; padding: 18px 16px 14px;
+  box-shadow: 0 6px 22px rgba(60, 40, 20, .09), inset 0 1px 0 rgba(255, 255, 255, .55); }
+.label { text-align: center; font-size: 11px; letter-spacing: .4em; text-transform: uppercase; color: var(--soft); font-weight: 600; margin-bottom: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.label span { letter-spacing: .12em; text-transform: none; font-size: 13px; color: var(--ink); }
+.window { background: linear-gradient(180deg, var(--win1), var(--win2)); border: 1px solid #3a3530; border-radius: 14px; padding: 18px 18px 14px; overflow: hidden; }
+.reels { display: flex; justify-content: space-around; align-items: center; margin-bottom: 14px; position: relative; }
+.tape { width: 64px; height: 10px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(139, 119, 101, .35), transparent); }
+/* 卷轴：外圈是带子（--fill 越大带子越多），里面是会转的轮毂 */
+.reel { --fill: .5; width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+.reel s { position: absolute; inset: calc(4px + (1 - var(--fill)) * 13px); border-radius: 50%; background: radial-gradient(circle, #4a3d33 0 40%, #2f2722 70%); transition: inset 1.2s; }
+.reel i { position: relative; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #4a4540; background:
+  conic-gradient(from 0deg, #3a3530 0 20deg, transparent 20deg 120deg, #3a3530 120deg 140deg, transparent 140deg 240deg, #3a3530 240deg 260deg, transparent 260deg), radial-gradient(circle, var(--clay) 0 5px, #2a2420 6px); }
+.playing .reel i { animation: spin 2.4s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.now { text-align: center; min-height: 40px; }
+.now b { display: block; font-weight: 500; font-size: 16px; color: rgba(255, 255, 255, .88); letter-spacing: .04em; line-height: 1.35; }
+.now em { font-style: normal; font-size: 12px; color: rgba(255, 255, 255, .42); }
+
+.ctl { display: flex; justify-content: center; align-items: center; gap: 26px; margin-top: 14px; }
+.ctl button { padding: 10px; display: flex; }
+.ctl svg { width: 16px; height: 16px; fill: var(--soft); }
+.ctl .main { width: 52px; height: 52px; border-radius: 50%; background: var(--clay); justify-content: center; align-items: center; box-shadow: 0 3px 10px rgba(196, 133, 106, .35); }
+.ctl .main svg { fill: #fff; }
+.ctl button:disabled { opacity: .35; }
+.dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; min-height: 10px; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--soft); }
+.dots .d-song { border-radius: 1px; transform: rotate(45deg); }
+.dots .d-silence { width: 3px; height: 3px; border: 0; background: var(--faint); align-self: center; }
+.dots .d-past { background: var(--faint); border-color: var(--faint); }
+.dots .d-mail { border-color: var(--clay); }
+.dots .d-cur { background: var(--clay); border-color: var(--clay); }
+
+/* 他说的话 */
+.words { flex: 1; min-height: 150px; display: flex; flex-direction: column; justify-content: center; text-align: center; padding: 18px 8px; }
+.words p { margin: 0; }
+.hint { color: var(--soft); font-size: 16px; letter-spacing: .06em; line-height: 1.7; }
+.say { font-size: 19px; line-height: 1.75; letter-spacing: .02em; animation: rise .7s; text-wrap: balance; }
+.who { font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--faint); margin-bottom: 8px !important; }
+.note { color: var(--clay); font-size: 13.5px; margin-top: 8px !important; }
+.note a, .note button { color: var(--clay); text-decoration: underline; text-underline-offset: 3px; margin: 0 6px; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+.embed { margin: 0 0 12px; border-radius: 12px; overflow: hidden; }
+
+/* 信 */
+.mail { display: flex; align-items: flex-end; gap: 12px; background: rgba(255, 255, 255, .55); border: 1px solid var(--edge); border-radius: 14px; padding: 11px 14px; }
+.mail textarea { flex: 1; min-width: 0; border: 0; outline: 0; resize: none; background: none; font-size: 16px; line-height: 1.5; max-height: 110px; }
+.mail textarea::placeholder { color: var(--faint); }
+.mail button { color: var(--clay); letter-spacing: .14em; line-height: 24px; white-space: nowrap; }
+.mail button:disabled { opacity: .45; }
+
+/* 往期 / 近况 */
+.sheet { position: fixed; inset: 0; background: rgba(40, 30, 20, .3); display: flex; align-items: flex-end; justify-content: center; z-index: 5; }
+.sheet .in { width: min(100vw, 460px); max-height: 78dvh; overflow: auto; background: var(--paper); border-radius: 18px 18px 0 0; padding: 14px 20px calc(24px + env(safe-area-inset-bottom)); animation: rise .25s; }
+.tabs { display: flex; gap: 22px; align-items: center; font-size: 17px; color: var(--soft); }
+.tabs .on { color: var(--ink); border-bottom: 1px solid var(--clay); }
+.tabs .x { margin-left: auto; font-size: 24px; padding: 2px 8px; }
+.new { display: block; width: 100%; margin: 16px 0 6px; padding: 12px; border: 1px solid var(--clay); border-radius: 12px; color: var(--clay); font-size: 15px; letter-spacing: .06em; }
+.new:disabled { opacity: .45; }
+.row { width: 100%; display: grid; grid-template-columns: 46px 1fr auto; gap: 6px; align-items: baseline; text-align: left; padding: 11px 0; border-bottom: 1px solid var(--edge); }
+.row b { font-style: italic; font-weight: 500; color: var(--clay); }
+.row small { display: block; color: var(--soft); font-size: 12.5px; margin-top: 2px; }
+.row em { font-style: normal; font-size: 12.5px; color: var(--soft); }
+.row em.new-tag { color: var(--clay); }
+.empty, .small { color: var(--soft); font-size: 14px; line-height: 1.6; }
+.empty { text-align: center; padding: 20px 0; }
+.sw { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.6; color: var(--soft); padding-top: 14px; }
+.sw input { margin-top: 4px; accent-color: var(--clay); }
+#noteForm { display: flex; flex-direction: column; gap: 8px; }
+#noteForm textarea { border: 1px solid var(--edge); border-radius: 10px; padding: 10px; background: rgba(255, 255, 255, .6); resize: vertical; font-size: 15px; }
+#noteForm button { align-self: flex-end; color: var(--clay); letter-spacing: .1em; padding: 4px 2px; }
+.noteRow { padding: 10px 0; border-bottom: 1px solid var(--edge); font-size: 15px; line-height: 1.6; }
+.noteRow small { display: block; color: var(--soft); font-size: 12px; }
+
+.login { position: fixed; inset: 0; background: var(--paper); display: grid; place-items: center; z-index: 9; }
+.login form { display: flex; flex-direction: column; gap: 12px; width: min(80vw, 300px); text-align: center; }
+.login b { font-size: 20px; letter-spacing: .2em; text-transform: uppercase; }
+.login input { border: 1px solid var(--edge); border-radius: 10px; padding: 11px; background: #fff; font-size: 16px; }
+.login button { background: var(--clay); color: #fff; border-radius: 10px; padding: 10px; }
+.login p { color: var(--clay); min-height: 1em; margin: 0; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .playing .reel i { animation: none; } }
