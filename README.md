@@ -19,7 +19,7 @@
 |---|---|---|
 | 一台能跑 Node 22 的电脑或服务器 | 必须 | 电台就是一个小程序 |
 | 一家大模型的 API key | 必须（试玩可以不要） | 主持人用它想今晚说什么。Claude、ChatGPT、Gemini、Grok、DeepSeek、Kimi 都行 |
-| 声音 | 不用管 | 默认用浏览器自带的声音念，免费；想要更好听的再接 ElevenLabs |
+| ElevenLabs 的 key | 可选 | 让他开口说话；不接就只显示字 |
 | 歌 | 可选，三条路可以一起开 | 自己的 mp3 / 网易云 / Spotify |
 
 ## 装起来
@@ -110,11 +110,10 @@ npm start
 
 ## 嗓子
 
-- **什么都不填**：用浏览器自带的声音念，免费，不用 key。电脑上的 Edge 有几个很自然的中文声音（名字里带 Natural 的）；iPhone 可以在「设置 → 辅助功能 → 朗读内容 → 声音」里下载更好听的。想指定哪一个，填 `BROWSER_VOICE=` 声音名字的一部分（比如 `Xiaoxiao`）；语速用 `BROWSER_VOICE_RATE`，默认 0.95。
-  - 缺点：每台设备声音不一样；手机锁屏以后可能念不出来，开着页面听最稳。
 - **ElevenLabs**：填 `ELEVENLABS_API_KEY` 和 `ELEVENLABS_VOICE_ID`，可以用你自己做的声音。锁屏也能放。
 - **OpenAI**：`VOICE_PROVIDER=openai`，要填 `OPENAI_API_KEY`（主持人用别家也可以单独填它）。注意：OpenAI 说 2027 年 1 月 6 日下线这几个朗读模型（tts-1、tts-1-hd、gpt-4o-mini-tts），到时候这条会不能用。
-- **不要声音**：`VOICE_PROVIDER=none`，只显示字。
+- **都不填**：只显示字，不出声。
+- **想先免费试试**：`VOICE_PROVIDER=browser`，用手机或电脑自带的朗读声音。不用 key，但大多比较机械，手机锁屏后可能就不念了。
 
 ## 让你的 AI 连上电台（MCP）
 
@@ -160,7 +159,7 @@ A late-night radio show hosted by your AI, for an audience of one.
 - Let the host secretly record an episode at night for you to find in the morning.
 - The AI you chat with can connect too: leave notes for the radio, and see what was played and what you wrote.
 
-**You need:** Node 22+, and an API key from one of Claude (`anthropic`), ChatGPT (`openai`), Gemini (`gemini`), Grok (`grok`), DeepSeek (`deepseek`) or Kimi (`kimi`); set `HOST_PROVIDER`, the key and `HOST_MODEL` (or `HOST_PROVIDER=demo` to just look around). Any other OpenAI-compatible API works with `HOST_BASE_URL` + `HOST_API_KEY`. Note these are developer API keys, billed separately from app subscriptions. Voice: by default the browser reads the host aloud for free (pick one with `BROWSER_VOICE=<part of the name>`; it may stop when the phone is locked). For a better voice use ElevenLabs; OpenAI TTS also works but OpenAI plans to retire those models on 2027-01-06. `VOICE_PROVIDER=none` for words only. Songs: your own files, NetEase Cloud Music (through your own unofficial NeteaseCloudMusicApi), or Spotify (search via a client-credentials app, playback via Spotify's embed: full tracks if the browser is logged in to Premium, 30-second previews otherwise).
+**You need:** Node 22+, and an API key from one of Claude (`anthropic`), ChatGPT (`openai`), Gemini (`gemini`), Grok (`grok`), DeepSeek (`deepseek`) or Kimi (`kimi`); set `HOST_PROVIDER`, the key and `HOST_MODEL` (or `HOST_PROVIDER=demo` to just look around). Any other OpenAI-compatible API works with `HOST_BASE_URL` + `HOST_API_KEY`. Note these are developer API keys, billed separately from app subscriptions. Optional voice: ElevenLabs (your own voice works); OpenAI TTS also works but OpenAI plans to retire those models on 2027-01-06; `VOICE_PROVIDER=browser` uses the device's built-in voice for free (often robotic). Without one, the page shows the words only. Songs: your own files, NetEase Cloud Music (through your own unofficial NeteaseCloudMusicApi), or Spotify (search via a client-credentials app, playback via Spotify's embed: full tracks if the browser is logged in to Premium, 30-second previews otherwise).
 
 ```bash
 npm install

@@ -202,10 +202,11 @@ test('Gemini / Grok / DeepSeek / Kimi: preset key, falls back to json_object whe
   assert.deepEqual(parseJson('Sure! {"a":1} hope you like it'), { a: 1 });
 });
 
-test('voice: nothing set means the browser reads aloud; none means silent; a real voice wins', async () => {
+test('voice: nothing set means words only; browser only when asked; a real voice wins', async () => {
   const { makeVoice, browserVoice } = await import('../server/voice.js');
   const pick = (env) => { const v = makeVoice(env); return v ? v.name : browserVoice(env, v) ? 'browser' : 'none'; };
-  assert.equal(pick({}), 'browser');
+  assert.equal(pick({}), 'none');
+  assert.equal(pick({ VOICE_PROVIDER: 'browser' }), 'browser');
   assert.equal(pick({ VOICE_PROVIDER: 'none' }), 'none');
   assert.equal(pick({ VOICE_PROVIDER: 'browser', ELEVENLABS_API_KEY: 'k', ELEVENLABS_VOICE_ID: 'v' }), 'browser');
   assert.equal(pick({ ELEVENLABS_API_KEY: 'k', ELEVENLABS_VOICE_ID: 'v' }), 'elevenlabs');
