@@ -5,12 +5,12 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { Store } from './store.js';
 import { brief, context, readPersona } from './host.js';
-import { mp3Secs } from './voice.js';
+import { mp3Secs, cleanSpoken } from './voice.js';
 
 export class RadioError extends Error {}
 
 export class Radio {
-  constructor({ dataDir, musicDir, personaFile, host, voice, spoken, music, names, tz, dailyLimit, notify }) {
+  constructor({ dataDir, musicDir, personaFile, host, voice, spoken, music, names, tz, dailyLimit, notify }) {   // spoken：没有服务器嗓子但页面会念（浏览器声音）
     this.store = new Store(path.join(dataDir, 'radio.json'));
     this.audioDir = path.join(dataDir, 'audio');
     fs.mkdirSync(this.audioDir, { recursive: true });
@@ -25,7 +25,7 @@ export class Radio {
   system() {
     const persona = readPersona(this.personaFile);
     return (persona || `You are ${this.names.host}. The listener is ${this.names.listener}.`) + '\n\n' +
-      brief({ name: this.names.station, listener: this.names.listener, music: this.music.describe(), voice: this.spoken });
+      brief({ name: this.names.station, listener: this.names.listener, music: this.music.describe(), voice: this.voice ? (this.voice.style || 'plain') : this.spoken ? 'plain' : null });
   }
   ctx(epId) {
     if (!this.frozen.has(epId)) {
@@ -81,10 +81,11 @@ export class Radio {
     const out = [];
     for (const it of items.slice(0, 16)) {
       if (it.kind === 'talk' && it.text?.trim()) {
-        const text = it.text.trim().slice(0, 900);
+        const said = it.text.trim().slice(0, 900), text = cleanSpoken(said);   // 念 said（带语气提示），给人看 text
+        if (!text) continue;
         let audio = null, secs = Math.max(3, Math.round(text.length / 7));
         if (this.voice) {
-          try { const buf = await this.voice.speak(text); audio = this.saveAudio(buf); secs = mp3Secs(buf); }
+          try { const buf = await this.voice.speak(said); audio = this.saveAudio(buf); secs = mp3Secs(buf); }
           catch (err) { console.warn('[radio] voice:', err.message); }
         }
         out.push({ kind: 'talk', text, audio, secs });

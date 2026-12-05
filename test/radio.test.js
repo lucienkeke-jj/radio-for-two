@@ -241,3 +241,23 @@ test('MiniMax voice: posts to t2a_v2 with the voice id, turns the hex audio into
     assert.equal(makeVoice({ MINIMAX_API_KEY: 'mm', ELEVENLABS_API_KEY: 'k', ELEVENLABS_VOICE_ID: 'v', VOICE_PROVIDER: 'minimax' }).name, 'minimax');
   } finally { srv.close(); }
 });
+
+test('delivery tags: the host is taught the tags its voice understands; the voice hears them, the page does not', async () => {
+  const { brief } = await import('../server/host.js');
+  const b = (voice) => brief({ name: 'FM', listener: 'Mia', music: 'x', voice });
+  assert.match(b('elevenlabs-tags'), /\[pause\]/);
+  assert.match(b('minimax'), /<#0\.5#>/);
+  assert.doesNotMatch(b('minimax'), /\(sighs\)/);
+  assert.match(b('minimax-tags'), /\(sighs\)/);
+  assert.doesNotMatch(b('plain'), /\[pause\]|<#/);
+  assert.match(b('plain'), /no brackets,/);
+
+  const { radio } = setup();
+  const heard = [];
+  radio.voice = { name: 'elevenlabs', style: 'elevenlabs-tags', speak: async (t) => { heard.push(t); return Buffer.alloc(16000); } };
+  assert.match(radio.system(), /\[exhales softly\]/);
+  const out = await radio.realize([{ kind: 'talk', text: '能听到吗？[pause] 晚上好。<#0.5#>(sighs)辛苦了。' }, { kind: 'talk', text: '[pause]' }]);
+  assert.equal(heard[0], '能听到吗？[pause] 晚上好。<#0.5#>(sighs)辛苦了。');
+  assert.equal(out.length, 1);                      // 只剩提示、没有字的那段不要
+  assert.equal(out[0].text, '能听到吗？晚上好。辛苦了。');
+});

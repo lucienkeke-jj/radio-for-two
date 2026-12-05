@@ -112,11 +112,33 @@ npm start
 
 ## 嗓子
 
-- **ElevenLabs**：填 `ELEVENLABS_API_KEY` 和 `ELEVENLABS_VOICE_ID`，可以用你自己做的声音。锁屏也能放。
+- **ElevenLabs**：填 `ELEVENLABS_API_KEY` 和 `ELEVENLABS_VOICE_ID`，可以用你自己做的声音。锁屏也能放。默认用 `eleven_v4` 模型，最像真人说话。
 - **MiniMax**：填 `MINIMAX_API_KEY`，中文念得好，按字数收费，一期大约几分钱。声音用 `MINIMAX_VOICE_ID` 选（在 MiniMax 后台能试听、也能复刻自己的声音），模型用 `MINIMAX_MODEL`（默认 `speech-2.6-hd`）。国内版账号要加一行 `MINIMAX_BASE_URL=https://api.minimaxi.com`。ElevenLabs 和 MiniMax 都填了的话默认用 ElevenLabs，想用 MiniMax 就写 `VOICE_PROVIDER=minimax`。
 - **OpenAI**：`VOICE_PROVIDER=openai`，要填 `OPENAI_API_KEY`（主持人用别家也可以单独填它）。注意：OpenAI 说 2027 年 1 月 6 日下线这几个朗读模型（tts-1、tts-1-hd、gpt-4o-mini-tts），到时候这条会不能用。
 - **都不填**：只显示字，不出声。
 - **想先免费试试**：`VOICE_PROVIDER=browser`，用手机或电脑自带的朗读声音。不用 key，但大多比较机械，手机锁屏后可能就不念了。
+
+**主持人会自己加语气。** 电台知道你用的是哪家声音，会教主持人在台词里加对应的提示：停一下、轻轻呼一口气、叹口气、轻笑。这些提示只会变成声音，页面上的字幕里看不到。
+
+- ElevenLabs（v3、v4）：`[pause]` 停一下，`[exhales softly]` 轻轻呼气，`[whispers]` 小声说。
+- MiniMax：带一点「嗯」「啊」这样的语气词，用 `<#0.5#>` 停半秒。选 `speech-2.8` 开头的模型，还能用 `(sighs)` 叹气、`(chuckle)` 轻笑。
+
+### 怎么捏一个好听的声音
+
+两家都能用一句话描述生成一个新声音，生成的声音归你自己。
+
+1. **ElevenLabs**：后台 Voices → Voice Design。**MiniMax**：后台的「声音设计」。
+2. 用一句话描述你想要的声音。写清楚年纪、性别、说话的样子，再写一句**不要什么**，比如：
+   - 「三十岁左右的男声，温柔、自然，像深夜电台的主持人，语速正常，不要播音腔。」
+   - 「二十多岁的女声，声音软一点，像朋友在耳边聊天，不要太甜，不要太有活力。」
+3. 生成后先听几遍，满意了就保存。把声音 ID 填进 `ELEVENLABS_VOICE_ID` 或 `MINIMAX_VOICE_ID`。MiniMax 生成的 ID 长这样：`ttv-voice-2026…`。
+
+我们试出来的几条：
+
+- **MiniMax 别调慢、别压低。** 一调慢说话就拖，听起来像在念稿。语速保持 1 就好。
+- **MiniMax 自带的公共声音大多偏正式、偏亮**，像早间节目。想要深夜的感觉，自己捏一个更合适。
+- **ElevenLabs 想停顿就用 `[pause]`，别用省略号。** 省略号会把字拖长、拖黏。主持人已经知道这条。
+- **ElevenLabs 的两个滑杆**：稳定度（`ELEVENLABS_STABILITY`，默认 0.5）调低，起伏更大；调高，更平稳。相似度（`ELEVENLABS_SIMILARITY`，默认 0.9）越高，越贴近你挑的那个声音。
 
 ## 让你的 AI 连上电台（MCP）
 
@@ -162,7 +184,7 @@ A late-night radio show hosted by your AI, for an audience of one.
 - Let the host secretly record an episode at night for you to find in the morning.
 - The AI you chat with can connect too: leave notes for the radio, and see what was played and what you wrote.
 
-**You need:** Node 22+, and an API key from one of Claude (`anthropic`), ChatGPT (`openai`), Gemini (`gemini`), Grok (`grok`), DeepSeek (`deepseek`) or Kimi (`kimi`); set `HOST_PROVIDER`, the key and `HOST_MODEL` (or `HOST_PROVIDER=demo` to just look around). Any other OpenAI-compatible API works with `HOST_BASE_URL` + `HOST_API_KEY`. Note these are developer API keys, billed separately from app subscriptions. Optional voice: ElevenLabs (your own voice works); MiniMax (`MINIMAX_API_KEY`, good for Chinese, a few cents per episode; mainland accounts add `MINIMAX_BASE_URL=https://api.minimaxi.com`); OpenAI TTS also works but OpenAI plans to retire those models on 2027-01-06; `VOICE_PROVIDER=browser` uses the device's built-in voice for free (often robotic). Without one, the page shows the words only. Songs: your own files, NetEase Cloud Music (through your own unofficial NeteaseCloudMusicApi), or Spotify (search via a client-credentials app, playback via Spotify's embed: full tracks if the browser is logged in to Premium, 30-second previews otherwise).
+**You need:** Node 22+, and an API key from one of Claude (`anthropic`), ChatGPT (`openai`), Gemini (`gemini`), Grok (`grok`), DeepSeek (`deepseek`) or Kimi (`kimi`); set `HOST_PROVIDER`, the key and `HOST_MODEL` (or `HOST_PROVIDER=demo` to just look around). Any other OpenAI-compatible API works with `HOST_BASE_URL` + `HOST_API_KEY`. Note these are developer API keys, billed separately from app subscriptions. Optional voice: ElevenLabs (your own voice works; defaults to `eleven_v4`, and the host is taught to use tags like `[pause]` and `[exhales softly]`, which are voiced but never shown); MiniMax (`MINIMAX_API_KEY`, good for Chinese, a few cents per episode; mainland accounts add `MINIMAX_BASE_URL=https://api.minimaxi.com`); OpenAI TTS also works but OpenAI plans to retire those models on 2027-01-06; `VOICE_PROVIDER=browser` uses the device's built-in voice for free (often robotic). Without one, the page shows the words only. Songs: your own files, NetEase Cloud Music (through your own unofficial NeteaseCloudMusicApi), or Spotify (search via a client-credentials app, playback via Spotify's embed: full tracks if the browser is logged in to Premium, 30-second previews otherwise).
 
 ```bash
 npm install
