@@ -18,7 +18,7 @@
 | | 必须吗 | 是什么 |
 |---|---|---|
 | 一台能跑 Node 22 的电脑或服务器 | 必须 | 电台就是一个小程序 |
-| Claude 或 ChatGPT 的 API key | 必须（试玩可以不要） | 主持人用它想今晚说什么 |
+| 一家大模型的 API key | 必须（试玩可以不要） | 主持人用它想今晚说什么。Claude、ChatGPT、Gemini、Grok、DeepSeek、Kimi 都行 |
 | ElevenLabs 或 OpenAI 的 key | 可选 | 让他开口说话；不接就只显示字 |
 | 歌 | 可选，三条路可以一起开 | 自己的 mp3 / 网易云 / Spotify |
 
@@ -41,6 +41,41 @@ npm start
 **只想先看看样子：** `.env` 里写 `HOST_PROVIDER=demo`，不用任何 key，会放一期示范节目。
 
 **用手机听：** `.env` 里写 `HOST=0.0.0.0`，手机连同一个 Wi-Fi，打开 `http://电脑的IP:8025`。出门也想听，就放到服务器上，前面加一层 https（比如 Caddy）。
+
+## 用哪家的 AI 当主持人
+
+`.env` 里 `HOST_PROVIDER` 选一个，再填那家的 key 和模型名：
+
+| HOST_PROVIDER | 是谁 | key 填在 |
+|---|---|---|
+| `anthropic` | Claude（默认） | `ANTHROPIC_API_KEY` |
+| `openai` | ChatGPT | `OPENAI_API_KEY` |
+| `gemini` | Gemini（Google AI Studio） | `GEMINI_API_KEY` |
+| `grok` | Grok（xAI） | `XAI_API_KEY` |
+| `deepseek` | DeepSeek | `DEEPSEEK_API_KEY` |
+| `kimi` | Kimi（Moonshot） | `MOONSHOT_API_KEY` |
+
+- 模型名（`HOST_MODEL`）去那家的控制台抄。各家改名很勤，所以这里不替你写死。只有 Claude 不填也行，默认 Opus。
+- 别的 OpenAI 兼容接口（OpenRouter、硅基流动等）：`HOST_PROVIDER=openai`，再填 `HOST_BASE_URL` 和 `HOST_API_KEY`。
+- 注意：这里要的是**开发者 API key**，跟 App 里的会员是两回事，要单独充值。
+- 只有 Claude 那条路用了提示词缓存；别家按各家自己的规则算钱。
+
+## 没有自己做的聊天前端，也能用吗？
+
+能。电台自己带一个页面（上面截图那个磁带机），打开就能听，不需要你另外有什么前端。
+
+- **他是谁**：把你平时给 AI 的人设（Claude 的 Project 说明、ChatGPT 的自定义指令、你写的角色卡）贴进 `persona.md` 就行。
+- **近况**：页面右上角「往期」里有「近况」一栏，你自己写一句「今天面试，好紧张」，他下一期就知道。
+- **想让聊天那边的 AI 也知道电台的事**：用 Claude.ai 或 ChatGPT 的「自定义连接器」连上来（见下面 MCP 一节）。这一步要把电台放到有 https 的服务器上；不放也完全能听，只是两边不互通。
+- **不是恋人也能用**：主持人可以就是一个陪你听歌的朋友。`persona.dj.example.md` 是这样一个例子：一个叫 Sam 的英文主持人，陪上夜班的护士开车回家。
+
+## 不会装？让你的 AI 帮你装
+
+把下面这段发给会动手的 AI（Claude Code、Codex、Cursor 之类），它就会一步步带你装：
+
+> 帮我装 https://github.com/lucienkeke-jj/radio-for-two 这个电台。先读 README。
+> 我用 ______ 当主持人（Claude / ChatGPT / Gemini / Grok / DeepSeek / Kimi），听歌用 ______（自己的 mp3 / 网易云 / Spotify）。
+> 帮我写 .env 和 persona.md。需要我自己去网站拿 key 的地方，告诉我去哪拿、点哪里。
 
 ## persona.md：他是谁
 
@@ -76,7 +111,7 @@ npm start
 ## 嗓子
 
 - **ElevenLabs**：填 `ELEVENLABS_API_KEY` 和 `ELEVENLABS_VOICE_ID`，可以用你自己做的声音。
-- **OpenAI**：`VOICE_PROVIDER=openai`。
+- **OpenAI**：`VOICE_PROVIDER=openai`，要填 `OPENAI_API_KEY`（主持人用别家也可以单独填它）。
 - 都不填：只显示字，不出声。
 
 ## 让你的 AI 连上电台（MCP）
@@ -123,7 +158,7 @@ A late-night radio show hosted by your AI, for an audience of one.
 - Let the host secretly record an episode at night for you to find in the morning.
 - The AI you chat with can connect too: leave notes for the radio, and see what was played and what you wrote.
 
-**You need:** Node 22+, and a Claude or OpenAI API key (or `HOST_PROVIDER=demo` to just look around). Optional: ElevenLabs or OpenAI for a voice; songs from your own files, NetEase Cloud Music (through your own unofficial NeteaseCloudMusicApi), or Spotify (search via a client-credentials app, playback via Spotify's embed: full tracks if the browser is logged in to Premium, 30-second previews otherwise).
+**You need:** Node 22+, and an API key from one of Claude (`anthropic`), ChatGPT (`openai`), Gemini (`gemini`), Grok (`grok`), DeepSeek (`deepseek`) or Kimi (`kimi`); set `HOST_PROVIDER`, the key and `HOST_MODEL` (or `HOST_PROVIDER=demo` to just look around). Any other OpenAI-compatible API works with `HOST_BASE_URL` + `HOST_API_KEY`. Note these are developer API keys, billed separately from app subscriptions. Optional: ElevenLabs or OpenAI for a voice; songs from your own files, NetEase Cloud Music (through your own unofficial NeteaseCloudMusicApi), or Spotify (search via a client-credentials app, playback via Spotify's embed: full tracks if the browser is logged in to Premium, 30-second previews otherwise).
 
 ```bash
 npm install
@@ -132,6 +167,8 @@ npm start   # http://127.0.0.1:8025
 ```
 
 **persona.md** is everything the host knows: who they are, who you are, what you like. The host speaks the language it is written in, and only talks about shared life that is actually in the persona or the notes.
+
+**No chat frontend of your own?** You don't need one. The radio has its own page. Paste the persona you already use into `persona.md`, write notes in the page's Notes tab, and connect Claude.ai or ChatGPT as a custom connector if you want your chat AI to know about the radio. It doesn't have to be romantic: `persona.dj.example.md` is a plain late-night host.
 
 **MCP tools** for your AI: `radio_note` (leave a note the host reads before the next episode) and `radio_recent` (recent episodes, songs, what the host said, your letters). Remote: `POST /mcp` with `Authorization: Bearer AI_KEY`, or `/mcp/<AI_KEY>` for connectors that cannot set headers. Local stdio clients: `server/mcp-stdio.js`. `RADIO_WEBHOOK` gets a POST when you finish an episode or a secret one is ready.
 

@@ -167,3 +167,37 @@ test('NetEase: search finds a song, the play link is fetched later and switched 
     assert.equal(await m.find('M1'), null, 'no library folder');
   } finally { srv.close(); }
 });
+
+test('Gemini / Grok / DeepSeek / Kimi: preset key, falls back to json_object when json_schema is rejected, reads fenced JSON', async () => {
+  const { makeHost, parseJson } = await import('../server/host.js');
+  const http = await import('node:http');
+  const seen = [];
+  const ep = { title: 'Rain', items: [{ kind: 'talk', text: 'Hi.', song: '', secs: 0 }] };
+  const srv = http.createServer((req, res) => {
+    let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
+      const body = JSON.parse(b); seen.push({ auth: req.headers.authorization, path: req.url, body });
+      res.setHeader('Content-Type', 'application/json');
+      if (body.response_format?.type === 'json_schema') { res.statusCode = 400; return res.end(JSON.stringify({ error: { message: 'json_schema not supported' } })); }
+      res.end(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content: '```json\n' + JSON.stringify(ep) + '\n```' } }] }));
+    });
+  });
+  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  try {
+    const host = makeHost({ HOST_PROVIDER: 'gemini', HOST_MODEL: 'gemini-x', GEMINI_API_KEY: 'g-key', HOST_BASE_URL: `http://127.0.0.1:${srv.address().port}/` });
+    assert.deepEqual((await host.ask('sys', 'ctx', 'go')).out, ep);
+    assert.equal(seen[0].path, '/chat/completions');
+    assert.equal(seen[0].auth, 'Bearer g-key');
+    assert.equal(seen[0].body.max_tokens, 8000);
+    assert.equal(seen[1].body.response_format.type, 'json_object');
+    assert.match(seen[1].body.messages[0].content, /JSON schema/);
+    await host.ask('sys', 'ctx', 'again');
+    assert.equal(seen.length, 3, 'remembers the fallback, no second 400');
+    const ds = makeHost({ HOST_PROVIDER: 'deepseek', HOST_MODEL: 'deepseek-x', DEEPSEEK_API_KEY: 'd', HOST_BASE_URL: `http://127.0.0.1:${srv.address().port}` });
+    await ds.ask('s', 'c', 'u');
+    assert.equal(seen[3].body.response_format.type, 'json_object', 'DeepSeek starts with json_object');
+  } finally { srv.close(); }
+  assert.throws(() => makeHost({ HOST_PROVIDER: 'kimi', MOONSHOT_API_KEY: 'k' }), /HOST_MODEL/);
+  assert.throws(() => makeHost({ HOST_PROVIDER: 'grok', HOST_MODEL: 'g' }), /XAI_API_KEY/);
+  assert.throws(() => makeHost({ HOST_PROVIDER: 'bard' }), /Unknown HOST_PROVIDER/);
+  assert.deepEqual(parseJson('Sure! {"a":1} hope you like it'), { a: 1 });
+});

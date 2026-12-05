@@ -2,7 +2,8 @@
 // The host: hands the persona, recent notes and letters to an LLM and gets back one episode as JSON.
 //
 //   HOST_PROVIDER=anthropic  （默认）Claude，用官方 SDK            — default; Claude via the official SDK
-//   HOST_PROVIDER=openai     ChatGPT，或任何 OpenAI 兼容接口       — ChatGPT or any OpenAI-compatible API
+//   HOST_PROVIDER=openai | gemini | grok | deepseek | kimi
+//                            都走 OpenAI 兼容接口，地址预设好了      — all through the OpenAI-compatible API, base URLs preset
 //   HOST_PROVIDER=demo       不花钱，排一期示范节目（试页面用）      — free canned episode, for trying the page
 import fs from 'node:fs';
 
@@ -46,7 +47,8 @@ export function context({ notes, past, library, fmt }) {
 export function makeHost(env) {
   const provider = (env.HOST_PROVIDER || 'anthropic').toLowerCase();
   if (provider === 'demo') return { provider, model: 'demo', ask: demoAsk };
-  if (provider === 'openai') return openaiHost(env);
+  if (PRESETS[provider]) return openaiHost(env, provider);
+  if (provider !== 'anthropic' && provider !== 'claude') throw new Error(`Unknown HOST_PROVIDER "${provider}". Use one of: anthropic, ${Object.keys(PRESETS).join(', ')}, demo`);
   return anthropicHost(env);
 }
 
@@ -80,35 +82,71 @@ function anthropicHost(env) {
   };
 }
 
-// ── ChatGPT / OpenAI 兼容 ──
-function openaiHost(env) {
-  const base = (env.OPENAI_BASE_URL || 'https://api.openai.com/v1').replace(/\/+$/, '');
-  const model = env.HOST_MODEL;   // 必填，比如 OpenAI 的模型名或 deepseek-chat / required
-  if (!model) throw new Error('HOST_PROVIDER=openai needs HOST_MODEL (the model name your provider uses)');
-  // 有的兼容接口不认 json_schema，只认 json_object：OPENAI_JSON=object
-  const loose = env.OPENAI_JSON === 'object';
+// ── ChatGPT / Gemini / Grok / DeepSeek / Kimi：都走 OpenAI 兼容接口 ──
+// 地址和钥匙名都预设好了，只要填钥匙和模型名。json：先试严格的 json_schema，接口不认就自动退到 json_object。
+// All of these speak the OpenAI-compatible API. Base URL and key name are preset; you fill in the key and model.
+// json: strict json_schema first; if the API rejects it, fall back to json_object automatically.
+export const PRESETS = {
+  openai:   { base: 'https://api.openai.com/v1',                                key: 'OPENAI_API_KEY',   json: 'schema' },
+  gemini:   { base: 'https://generativelanguage.googleapis.com/v1beta/openai', key: 'GEMINI_API_KEY',   json: 'schema' },
+  grok:     { base: 'https://api.x.ai/v1',                                      key: 'XAI_API_KEY',      json: 'schema' },
+  deepseek: { base: 'https://api.deepseek.com',                                 key: 'DEEPSEEK_API_KEY', json: 'object' },
+  kimi:     { base: 'https://api.moonshot.cn/v1',                               key: 'MOONSHOT_API_KEY', json: 'object' },
+};
+
+function openaiHost(env, provider) {
+  const p = PRESETS[provider];
+  const base = (env.HOST_BASE_URL || (provider === 'openai' && env.OPENAI_BASE_URL) || p.base).replace(/\/+$/, '');
+  const key = env.HOST_API_KEY || env[p.key];
+  const model = env.HOST_MODEL;
+  if (!model) throw new Error(`HOST_PROVIDER=${provider} needs HOST_MODEL: the model name from your ${provider} console`);
+  if (!key) throw new Error(`HOST_PROVIDER=${provider} needs ${p.key} (or HOST_API_KEY)`);
+  let mode = env.HOST_JSON || (provider === 'openai' && env.OPENAI_JSON) || p.json;   // schema | object | none
+
+  async function call(system, ctx, user, mode) {
+    const shape = mode === 'schema' ? '' : '\n\nReply with one JSON object only, no other text, shaped like this JSON schema:\n' + JSON.stringify(EPISODE);
+    const body = {
+      model,
+      // OpenAI 的新模型只认 max_completion_tokens，别家认 max_tokens / newer OpenAI models only accept max_completion_tokens
+      [provider === 'openai' ? 'max_completion_tokens' : 'max_tokens']: provider === 'openai' ? 16000 : 8000,   // 有的接口上限 8K / some APIs cap at 8K
+      messages: [{ role: 'system', content: system + shape }, { role: 'user', content: ctx + '\n\n' + user }],
+    };
+    if (mode === 'schema') body.response_format = { type: 'json_schema', json_schema: { name: 'episode', strict: true, schema: EPISODE } };
+    if (mode === 'object') body.response_format = { type: 'json_object' };
+    const r = await fetch(base + '/chat/completions', {
+      method: 'POST', headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(300_000),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error?.message || j.message || `${provider} ${r.status}`); e.status = r.status; throw e; }
+    const msg = j.choices?.[0]?.message;
+    if (msg?.refusal) throw new Error('The model declined to write this one.');
+    if (j.choices?.[0]?.finish_reason === 'length') throw new Error('The episode got cut off (too long).');
+    return { out: parseJson(msg?.content), usage: j.usage };
+  }
+
   return {
-    provider: 'openai', model,
+    provider, model,
     async ask(system, ctx, user) {
-      const body = {
-        model,
-        messages: [
-          { role: 'system', content: system + (loose ? '\n\nReply with one JSON object only, shaped like this schema:\n' + JSON.stringify(EPISODE) : '') },
-          { role: 'user', content: ctx + '\n\n' + user },
-        ],
-        response_format: loose ? { type: 'json_object' } : { type: 'json_schema', json_schema: { name: 'episode', strict: true, schema: EPISODE } },
-      };
-      const r = await fetch(base + '/chat/completions', {
-        method: 'POST', headers: { Authorization: 'Bearer ' + env.OPENAI_API_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body), signal: AbortSignal.timeout(300_000),
-      });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error?.message || 'OpenAI ' + r.status);
-      const msg = j.choices?.[0]?.message;
-      if (msg?.refusal) throw new Error('The model declined to write this one.');
-      return { out: JSON.parse(msg?.content || '{}'), usage: j.usage };
+      try { return await call(system, ctx, user, mode); }
+      catch (e) {
+        // 接口不认 json_schema（400/422），以后都用 json_object / the API rejected json_schema: use json_object from now on
+        if (mode === 'schema' && (e.status === 400 || e.status === 422)) { mode = 'object'; return call(system, ctx, user, mode); }
+        // json 空了或坏了，再试一次 / empty or broken json: one more try
+        if (e instanceof SyntaxError) return call(system, ctx, user, mode);
+        throw e;
+      }
     },
   };
+}
+
+// 有的模型会在 JSON 外面包一层 ```json，或者前后多说一句 / some models wrap the JSON in fences or add a line around it
+export function parseJson(text) {
+  const t = String(text || '').trim();
+  try { return JSON.parse(t); } catch {}
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1));
+  throw new SyntaxError('The model did not return JSON.');
 }
 
 // ── 示范：不连任何模型 ──
