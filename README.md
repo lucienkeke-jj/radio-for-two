@@ -136,7 +136,7 @@ npm start
 ## 花多少钱
 
 - 一期节目大约是一次长一点的对话。主持人能看到的东西（人设、近况、最近几期）放在提示词缓存里，节目中间来信只要很少的钱。
-- 我们家用 Claude Opus 主持，一期大约两毛多美元，来信回一段约两美分。想省钱用 `claude-sonnet-5-5`。
+- 我们家用 Claude Opus 4.6 主持，一期大约两毛多美元，来信回一段约两美分（换别的模型会不一样）。想省钱用 `claude-sonnet-5-5`。
 - `DAILY_LIMIT` 限制一天最多开几期（默认 6），免得手滑。
 
 ## 来历
@@ -172,6 +172,6 @@ npm start   # http://127.0.0.1:8025
 
 **MCP tools** for your AI: `radio_note` (leave a note the host reads before the next episode) and `radio_recent` (recent episodes, songs, what the host said, your letters). Remote: `POST /mcp` with `Authorization: Bearer AI_KEY`, or `/mcp/<AI_KEY>` for connectors that cannot set headers. Local stdio clients: `server/mcp-stdio.js`. `RADIO_WEBHOOK` gets a POST when you finish an episode or a secret one is ready.
 
-**Cost:** about one longer conversation per episode; letters mid-show are cheap because the context is prompt-cached. `DAILY_LIMIT` caps episodes per day.
+**Cost:** about one longer conversation per episode (ours, hosted by Claude Opus 4.6: about US$0.20–0.30 per episode, about US$0.02 per letter); letters mid-show are cheap because the context is prompt-cached. `DAILY_LIMIT` caps episodes per day.
 
 MIT licensed.
