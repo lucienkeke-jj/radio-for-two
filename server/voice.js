@@ -2,10 +2,16 @@
 // The voice: turns what the host says into an mp3. Without one, the page just shows the words.
 //
 //   ELEVENLABS_API_KEY + ELEVENLABS_VOICE_ID   ElevenLabs（可以用你自己做的声音）
-//   VOICE_PROVIDER=openai + OPENAI_API_KEY     OpenAI 的 TTS
-//   都没有 → 不出声 / neither → silent, words only
+//   VOICE_PROVIDER=openai + OPENAI_API_KEY     OpenAI 的 TTS（OpenAI 说 2027-01-06 下线这几个朗读模型）
+//   都没有 → 浏览器自己念（免费，不用 key，音质看手机/电脑自带的声音）
+//   VOICE_PROVIDER=none → 不出声，只显示字
+// Nothing set → the browser reads it aloud (free, no key). VOICE_PROVIDER=none → silent, words only.
+
+// 没有服务器上的嗓子时，要不要让页面用浏览器自带的声音念
+export const browserVoice = (env, voice) => !voice && env.VOICE_PROVIDER !== 'none';
 
 export function makeVoice(env) {
+  if (env.VOICE_PROVIDER === 'browser') return null;
   if (env.VOICE_PROVIDER === 'none') return null;
   if (env.ELEVENLABS_API_KEY && env.ELEVENLABS_VOICE_ID && env.VOICE_PROVIDER !== 'openai') return elevenlabs(env);
   if (env.VOICE_PROVIDER === 'openai' && env.OPENAI_API_KEY) return openai(env);

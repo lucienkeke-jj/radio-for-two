@@ -10,11 +10,11 @@ import { mp3Secs } from './voice.js';
 export class RadioError extends Error {}
 
 export class Radio {
-  constructor({ dataDir, musicDir, personaFile, host, voice, music, names, tz, dailyLimit, notify }) {
+  constructor({ dataDir, musicDir, personaFile, host, voice, spoken, music, names, tz, dailyLimit, notify }) {
     this.store = new Store(path.join(dataDir, 'radio.json'));
     this.audioDir = path.join(dataDir, 'audio');
     fs.mkdirSync(this.audioDir, { recursive: true });
-    Object.assign(this, { musicDir, personaFile, host, voice, music, names, tz, dailyLimit, notify });
+    Object.assign(this, { musicDir, personaFile, host, voice, spoken: spoken ?? !!voice, music, names, tz, dailyLimit, notify });
     this.frozen = new Map();   // 每期开台那一刻的资料，来信时原样再用（这样提示词缓存读得到）
     // 上次关机时还在排的，算失败
     for (const e of this.store.data.eps) if (e.state === 'making') { e.state = 'failed'; e.error = 'interrupted'; }
@@ -25,7 +25,7 @@ export class Radio {
   system() {
     const persona = readPersona(this.personaFile);
     return (persona || `You are ${this.names.host}. The listener is ${this.names.listener}.`) + '\n\n' +
-      brief({ name: this.names.station, listener: this.names.listener, music: this.music.describe(), voice: !!this.voice });
+      brief({ name: this.names.station, listener: this.names.listener, music: this.music.describe(), voice: this.spoken });
   }
   ctx(epId) {
     if (!this.frozen.has(epId)) {

@@ -24,7 +24,44 @@
     v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
     audio.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
     audio.play().catch(() => {});
+    try { if (TTS) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; TTS.speak(u); } } catch { /* 念不了就算了，还有字 */ }   // 浏览器朗读也要先在点的那一刻开个口
   }
+
+  // ── 浏览器自己念（没配 ElevenLabs / OpenAI 时，免费）──
+  // Chrome 一口气念太长会自己停，所以按句子切开排队念；暂停就整段重念。
+  const TTS = window.speechSynthesis || null;
+  let ttsRun = 0;
+  const ttsOn = () => !!(TTS && S.list?.browserVoice);
+  function pickVoice(text) {
+    const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
+    const want = /[぀-ヿ]/.test(text) ? 'ja' : /[一-鿿]/.test(text) ? 'zh' : /[가-힯]/.test(text) ? 'ko' : ['zh', 'ja', 'ko'].includes(nav) ? 'en' : nav;   // 没有中日韩字：按浏览器语言，是中日韩就用英文
+    const all = TTS.getVoices(), named = S.list.browserVoice.name;
+    if (named) { const v = all.find((x) => x.name.toLowerCase().includes(named.toLowerCase())); if (v) return v; }
+    const mine = all.filter((v) => v.lang.toLowerCase().startsWith(want));
+    // 好听一点的先挑：微软的 Natural、苹果的 Premium/Enhanced、Google 的
+    const score = (v) => (/natural|neural|premium|enhanced/i.test(v.name) ? 3 : 0) + (/google/i.test(v.name) ? 2 : 0) + (/zh-cn|cmn/i.test(v.lang) && want === 'zh' ? 1 : 0);
+    return mine.sort((a, b) => score(b) - score(a))[0] || null;
+  }
+  function speak(text) {
+    const me = S.idx, run = ++ttsRun;
+    // 按句子切：中文标点、换行，或者后面跟空格的英文句点（.env 这种不切）
+    const parts = text.split(/(?<=[。！？!?；;…\n]|\.(?=\s))/).map((s) => s.trim()).filter(Boolean);
+    if (!parts.length) return go(me + 1);
+    const voice = pickVoice(text);
+    const alive = () => run === ttsRun && S.idx === me;
+    // 有的浏览器念不出来也不报错：按字数估一个上限，到点就往下走
+    const guard = setTimeout(() => { if (alive()) { TTS.cancel(); go(me + 1); } }, (6 + text.length / 2.5) * 1000 / S.list.browserVoice.rate);
+    TTS.cancel();
+    parts.forEach((t, i) => {
+      const u = new SpeechSynthesisUtterance(t);
+      if (voice) { u.voice = voice; u.lang = voice.lang; }
+      u.rate = S.list.browserVoice.rate;
+      u.onend = () => { if (i === parts.length - 1 && alive()) { clearTimeout(guard); go(me + 1); } };
+      u.onerror = (e) => { if (alive() && e.error !== 'interrupted' && e.error !== 'canceled') { clearTimeout(guard); S.timer = setTimeout(() => go(me + 1), 3000); } };
+      TTS.speak(u);
+    });
+  }
+  if (TTS) TTS.onvoiceschanged = () => {};   // 有的浏览器要碰一下才去加载声音列表
 
   // ── 画面 ──
   const cur = () => S.items[S.idx];
@@ -78,6 +115,7 @@
   function stopAll() {
     clearTimeout(S.timer); S.timer = 0;
     audio.onended = audio.onerror = null; audio.pause();
+    if (TTS) { ttsRun++; TTS.cancel(); }
     if (S.sp) S.sp.pause?.();
     $('embed').hidden = true;
   }
@@ -89,6 +127,7 @@
     const it = cur(); render();
     if (it.kind === 'talk') {
       if (it.audio) playUrl('media/talk/' + encodeURIComponent(it.audio));
+      else if (ttsOn()) speak(it.text);
       else S.timer = setTimeout(() => go(S.idx + 1), Math.max(4, it.secs) * 1000);   // 没有声音：字停一会儿
     } else if (it.kind === 'silence') S.timer = setTimeout(() => go(S.idx + 1), it.secs * 1000);
     else if (it.song.src === 'file') playUrl('media/music/' + encodeURIComponent(it.song.id));
@@ -156,6 +195,7 @@
     if (S.playing) {
       S.playing = false; S.phase = 'pause';
       clearTimeout(S.timer); audio.pause(); if (it?.song?.src === 'spotify') S.sp?.pause();
+      if (TTS) { ttsRun++; TTS.cancel(); }
     } else {
       S.playing = true; S.phase = 'play';
       if (it?.kind === 'talk' && !it.audio || it?.kind === 'silence') go(S.idx);          // 计时的那种：这一段重来

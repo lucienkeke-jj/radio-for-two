@@ -16,7 +16,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { Radio, RadioError } from './radio.js';
 import { makeHost } from './host.js';
-import { makeVoice } from './voice.js';
+import { makeVoice, browserVoice } from './voice.js';
 import { makeMusic } from './music.js';
 import { toolDefs, callTool } from './tools.js';
 
@@ -58,9 +58,10 @@ function notify(ev) {
 }
 
 const host = makeHost(env), voice = makeVoice(env), music = makeMusic(env, MUSIC);
+const BROWSER_VOICE = browserVoice(env, voice);
 const radio = new Radio({
   dataDir: DATA, musicDir: MUSIC, personaFile: path.resolve(ROOT, env.PERSONA_FILE || 'persona.md'),
-  host, voice, music, names: NAMES, tz: env.RADIO_TZ || Intl.DateTimeFormat().resolvedOptions().timeZone,
+  host, voice, spoken: !!voice || BROWSER_VOICE, music, names: NAMES, tz: env.RADIO_TZ || Intl.DateTimeFormat().resolvedOptions().timeZone,
   dailyLimit: +(env.DAILY_LIMIT || 6), notify,
 });
 const SECRET_HOUR = +(env.SECRET_HOUR ?? 1);
@@ -164,7 +165,7 @@ async function route(req, res) {
   if (p.startsWith('/api/')) {
     if (!isHuman(req)) return send(res, 401, { error: 'login' });
     const body = req.method === 'POST' ? await readJson(req) : {};
-    if (p === '/api/radio' && req.method === 'GET') return send(res, 200, { ...radio.overview(), names: NAMES, voice: !!voice, sources: music.sources, model: host.model });
+    if (p === '/api/radio' && req.method === 'GET') return send(res, 200, { ...radio.overview(), names: NAMES, voice: !!voice, browserVoice: BROWSER_VOICE ? { name: env.BROWSER_VOICE || '', rate: +(env.BROWSER_VOICE_RATE || 0.95) } : null, sources: music.sources, model: host.model });
     if (p === '/api/start' && req.method === 'POST') return send(res, 200, radio.start());
     const ep = /^\/api\/ep\/(\d+)(\/pos)?$/.exec(p);
     if (ep && !ep[2] && req.method === 'GET') return send(res, 200, radio.episode(ep[1]));
@@ -192,6 +193,6 @@ http.createServer((req, res) => {
     console.error(e); send(res, 500, { error: 'server error' });
   });
 }).listen(PORT, HOST, () => {
-  console.log(`radio-for-two · http://${HOST}:${PORT}  "${NAMES.station}" · host: ${host.provider}/${host.model} · voice: ${voice?.name || 'none'} · music: ${music.sources.join(', ') || 'none'}`);
+  console.log(`radio-for-two · http://${HOST}:${PORT}  "${NAMES.station}" · host: ${host.provider}/${host.model} · voice: ${voice?.name || (BROWSER_VOICE ? 'browser' : 'none')} · music: ${music.sources.join(', ') || 'none'}`);
   console.log(`  MCP: POST http://${HOST}:${PORT}/mcp  (Authorization: Bearer AI_KEY, or /mcp/<AI_KEY>)`);
 });
