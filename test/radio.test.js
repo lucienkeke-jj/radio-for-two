@@ -212,3 +212,32 @@ test('voice: nothing set means words only; browser only when asked; a real voice
   assert.equal(pick({ ELEVENLABS_API_KEY: 'k', ELEVENLABS_VOICE_ID: 'v' }), 'elevenlabs');
   assert.equal(pick({ VOICE_PROVIDER: 'openai', OPENAI_API_KEY: 'k' }), 'openai');
 });
+
+test('MiniMax voice: posts to t2a_v2 with the voice id, turns the hex audio into bytes, reports API errors', async () => {
+  const http = await import('node:http');
+  const { makeVoice } = await import('../server/voice.js');
+  let seen = null, fail = false;
+  const srv = http.createServer((req, res) => {
+    let b = ''; req.on('data', (c) => (b += c)); req.on('end', () => {
+      seen = { url: req.url, auth: req.headers.authorization, body: JSON.parse(b) };
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify(fail ? { base_resp: { status_code: 1004, status_msg: 'authorized error' } } : { data: { audio: Buffer.from('ID3fake').toString('hex') }, base_resp: { status_code: 0, status_msg: 'success' } }));
+    });
+  });
+  await new Promise((r) => srv.listen(0, r));
+  try {
+    const v = makeVoice({ MINIMAX_API_KEY: 'mm', MINIMAX_VOICE_ID: 'my_voice', MINIMAX_BASE_URL: `http://127.0.0.1:${srv.address().port}` });
+    assert.equal(v.name, 'minimax');
+    const buf = await v.speak('晚上好。');
+    assert.equal(buf.toString(), 'ID3fake');
+    assert.equal(seen.url, '/v1/t2a_v2');
+    assert.equal(seen.auth, 'Bearer mm');
+    assert.equal(seen.body.voice_setting.voice_id, 'my_voice');
+    assert.equal(seen.body.text, '晚上好。');
+    fail = true;
+    await assert.rejects(v.speak('x'), /authorized error/);
+    // ElevenLabs 和 MiniMax 都填了：默认 ElevenLabs，VOICE_PROVIDER=minimax 就用 MiniMax
+    assert.equal(makeVoice({ MINIMAX_API_KEY: 'mm', ELEVENLABS_API_KEY: 'k', ELEVENLABS_VOICE_ID: 'v' }).name, 'elevenlabs');
+    assert.equal(makeVoice({ MINIMAX_API_KEY: 'mm', ELEVENLABS_API_KEY: 'k', ELEVENLABS_VOICE_ID: 'v', VOICE_PROVIDER: 'minimax' }).name, 'minimax');
+  } finally { srv.close(); }
+});

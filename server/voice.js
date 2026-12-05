@@ -2,6 +2,7 @@
 // The voice: turns what the host says into an mp3. Without one, the page just shows the words.
 //
 //   ELEVENLABS_API_KEY + ELEVENLABS_VOICE_ID   ElevenLabs（可以用你自己做的声音）
+//   MINIMAX_API_KEY (+ MINIMAX_VOICE_ID)       MiniMax（中文好听，按字数收费，一期几分钱）
 //   VOICE_PROVIDER=openai + OPENAI_API_KEY     OpenAI 的 TTS（OpenAI 说 2027-01-06 下线这几个朗读模型）
 //   VOICE_PROVIDER=browser                     用手机/电脑自带的朗读声音（免费，但大多比较机械）
 //   都没有 → 不出声，只显示字 / nothing set → silent, words only
@@ -12,7 +13,9 @@ export const browserVoice = (env, voice) => !voice && env.VOICE_PROVIDER === 'br
 export function makeVoice(env) {
   if (env.VOICE_PROVIDER === 'browser') return null;
   if (env.VOICE_PROVIDER === 'none') return null;
-  if (env.ELEVENLABS_API_KEY && env.ELEVENLABS_VOICE_ID && env.VOICE_PROVIDER !== 'openai') return elevenlabs(env);
+  if (env.VOICE_PROVIDER === 'minimax' && env.MINIMAX_API_KEY) return minimax(env);
+  if (env.ELEVENLABS_API_KEY && env.ELEVENLABS_VOICE_ID && !['openai', 'minimax'].includes(env.VOICE_PROVIDER)) return elevenlabs(env);
+  if (env.MINIMAX_API_KEY && env.VOICE_PROVIDER !== 'openai') return minimax(env);
   if (env.VOICE_PROVIDER === 'openai' && env.OPENAI_API_KEY) return openai(env);
   return null;
 }
@@ -28,6 +31,30 @@ function elevenlabs(env) {
       });
       if (!r.ok) throw new Error('ElevenLabs ' + r.status + ' ' + (await r.text()).slice(0, 200));
       return Buffer.from(await r.arrayBuffer());
+    },
+  };
+}
+
+// MiniMax：国际版账号用 api.minimax.io（默认）；国内版账号把 MINIMAX_BASE_URL 设成 https://api.minimaxi.com
+// MiniMax: international accounts use api.minimax.io (default); mainland accounts set MINIMAX_BASE_URL=https://api.minimaxi.com
+function minimax(env) {
+  const base = (env.MINIMAX_BASE_URL || 'https://api.minimax.io').replace(/\/+$/, '');
+  return {
+    name: 'minimax',
+    async speak(text) {
+      const r = await fetch(base + '/v1/t2a_v2', {
+        method: 'POST', headers: { Authorization: 'Bearer ' + env.MINIMAX_API_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: env.MINIMAX_MODEL || 'speech-2.6-hd', text, stream: false,
+          voice_setting: { voice_id: env.MINIMAX_VOICE_ID || 'male-qn-qingse', speed: +(env.MINIMAX_SPEED || 1), vol: 1, pitch: 0 },
+          audio_setting: { format: 'mp3', sample_rate: 32000, bitrate: 128000, channel: 1 },
+        }),
+        signal: AbortSignal.timeout(120_000),
+      });
+      const j = await r.json().catch(() => ({}));
+      const code = j.base_resp?.status_code;
+      if (!r.ok || (code !== undefined && code !== 0) || !j.data?.audio) throw new Error('MiniMax ' + r.status + ' ' + (j.base_resp?.status_msg || JSON.stringify(j).slice(0, 200)));
+      return Buffer.from(j.data.audio, 'hex');   // 它把 mp3 用十六进制字符串返回 / audio comes back as a hex string
     },
   };
 }
