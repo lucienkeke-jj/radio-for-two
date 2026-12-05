@@ -39,7 +39,7 @@
     if (named) { const v = all.find((x) => x.name.toLowerCase().includes(named.toLowerCase())); if (v) return v; }
     const mine = all.filter((v) => v.lang.toLowerCase().startsWith(want));
     // 好听一点的先挑：微软的 Natural、苹果的 Premium/Enhanced、Google 的
-    const score = (v) => (/natural|neural|premium|enhanced/i.test(v.name) ? 3 : 0) + (/google/i.test(v.name) ? 2 : 0) + (/zh-cn|cmn/i.test(v.lang) && want === 'zh' ? 1 : 0);
+    const score = (v) => (/natural|neural|premium|enhanced|增强|優化|优化/i.test(v.name) ? 3 : 0) + (/google/i.test(v.name) ? 2 : 0) + (/zh-cn|cmn/i.test(v.lang) && want === 'zh' ? 1 : 0);
     return mine.sort((a, b) => score(b) - score(a))[0] || null;
   }
   function speak(text) {
