@@ -19,6 +19,7 @@ window.T = (() => {
     none: ['No episodes yet.', '还没有节目。'], songs: ['songs', '首歌'], letters: ['letters', '封信'], secretTag: ['secret', '偷录'],
     unseen: ['new', '新'], done: ['heard', '听完'], partly: ['half', '一半'], fail: ['failed', '没成'],
     noNotes: ['No notes yet.', '还没有近况。'], byAi: ['from your AI', 'AI 留的'], byYou: ['from you', '你留的'],
+    deskSkin: ['Desk view (a desk at night instead of the cassette deck)', '书桌（换成深夜的一张书桌，代替磁带机）'],
     wrongKey: ['Wrong key', '钥匙不对'], keyPh: ['Key (HUMAN_KEY)', '钥匙（HUMAN_KEY）'],
   };
   const t = (k) => (S[k] ? S[k][zh ? 1 : 0] : k);

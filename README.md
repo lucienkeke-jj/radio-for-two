@@ -140,6 +140,21 @@ npm start
 - **ElevenLabs 想停顿就用 `[pause]`，别用省略号。** 省略号会把字拖长、拖黏。主持人已经知道这条。
 - **ElevenLabs 的两个滑杆**：稳定度（`ELEVENLABS_STABILITY`，默认 0.5）调低，起伏更大；调高，更平稳。相似度（`ELEVENLABS_SIMILARITY`，默认 0.9）越高，越贴近你挑的那个声音。
 
+## 换个样子：深夜的书桌
+
+除了磁带机，还有一个可选的样子：深夜的一张书桌。桌上每样东西都能点。
+
+- **收音机**：播放 / 暂停；顶上三个小键是上一段、播放、下一段。
+- **那摞磁带**：往期。
+- **墙上的便签**：近况。
+- **信**：写信给电台。
+
+按播放后，台灯慢慢亮起来，磁带转，喇叭跟着轻轻鼓（喇叭是模拟的起伏，不是真的音量）。
+
+打开方法：在「往期」里勾「书桌」，或者在网址后面加 `?skin=desk`（`?skin=tape` 换回磁带机）。画是我们自己用 Blender 做的，跟代码一样是 MIT 许可。
+
+![书桌](docs/desk.jpg)
+
 ## 让你的 AI 连上电台（MCP）
 
 电台给 AI 两个工具：
@@ -195,6 +210,8 @@ npm start   # http://127.0.0.1:8025
 **persona.md** is everything the host knows: who they are, who you are, what you like. The host speaks the language it is written in, and only talks about shared life that is actually in the persona or the notes.
 
 **No chat frontend of your own?** You don't need one. The radio has its own page. Paste the persona you already use into `persona.md`, write notes in the page's Notes tab, and connect Claude.ai or ChatGPT as a custom connector if you want your chat AI to know about the radio. It doesn't have to be romantic: `persona.dj.example.md` is a plain late-night host.
+
+**Desk view (optional):** instead of the cassette deck, a desk at night where each object is a button: the radio plays and pauses (its three top keys are back / play / skip), the tape stack opens past episodes, the note on the wall opens notes, the letter lets you write. When it plays, the lamp warms up, the reels spin and the speakers pulse gently (a simulated pulse, not the real volume). Turn it on with the "Desk view" box in Episodes, or add `?skin=desk` to the URL (`?skin=tape` to switch back). The pictures were made by us in Blender and are MIT like the code.
 
 **MCP tools** for your AI: `radio_note` (leave a note the host reads before the next episode) and `radio_recent` (recent episodes, songs, what the host said, your letters). Remote: `POST /mcp` with `Authorization: Bearer AI_KEY`, or `/mcp/<AI_KEY>` for connectors that cannot set headers. Local stdio clients: `server/mcp-stdio.js`. `RADIO_WEBHOOK` gets a POST when you finish an episode or a secret one is ready.
 

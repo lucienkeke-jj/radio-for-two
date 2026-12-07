@@ -101,3 +101,37 @@ textarea, input { font: inherit; color: inherit; }
 .login p { color: var(--clay); min-height: 1em; margin: 0; }
 [hidden] { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .playing .reel i { animation: none; } }
+
+/* ── 书桌皮肤（desk.js）：整页是一张深夜的桌子，字和信箱浮在上面 ── */
+.scene { display: none; }
+html.desk body { background: #1e2b2a; }
+html.desk .scene { display: block; position: fixed; inset: 0; overflow: hidden; }
+.scene .box { position: absolute; }
+.scene .still { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity 1.6s ease; }
+.scene .warm { opacity: 0; }                       /* 播放时台灯暖起来：两张图慢慢换 */
+.scene.playing .warm { opacity: 1; }
+.scene .cut { position: absolute; border-radius: 50%; overflow: hidden; opacity: 0; transition: opacity 1.6s ease; pointer-events: none; }
+.scene .hot { position: absolute; inset: 0; z-index: 2; }
+.scene .cut img { position: absolute; max-width: none; }
+.scene.playing .cut { opacity: 1; }
+.scene.playing .reel { animation: spin 2.4s linear infinite; }
+.scene .hot button { position: absolute; border-radius: 12px; }
+.scene .hot button:active { background: rgba(255, 240, 210, .12); }
+@media (hover: hover) { .scene .hot button:hover { background: rgba(255, 240, 210, .08); } }
+
+html.desk #app { position: relative; max-width: var(--bw, 460px); pointer-events: none; }   /* 空的地方让手指点到下面的桌子 */
+html.desk #app > * { pointer-events: auto; }
+html.desk .deck { display: none; }
+html.desk .top { color: rgba(240, 228, 205, .7); }
+html.desk .air b { color: #f0e4cd; }
+html.desk .top, html.desk .words, html.desk .mail, html.desk .embed { position: relative; z-index: 1; }
+/* 没开的时候：一句提示，落在抽屉上方；开着的时候：他说的话是一张半透明的纸片，也落在抽屉那块（不挡窗和星星） */
+html.desk .words { flex: 0 0 auto; min-height: 0; order: 2; margin-top: auto; padding: 14px 10px; color: #f0e4cd; text-shadow: 0 1px 6px rgba(0, 0, 0, .5); }
+html.desk .hint { color: rgba(240, 228, 205, .85); }
+html.desk body.on .words { order: 2; margin-top: auto; color: var(--ink); text-shadow: none; background: rgba(239, 231, 219, .9); border-radius: 14px; padding: 16px 16px; box-shadow: 0 6px 20px rgba(0, 0, 0, .25); }
+html.desk body.on .hint { color: var(--soft); }
+html.desk body.on .say { font-size: 16px; }
+@media (max-height: 780px) { html.desk body.on .say { font-size: 14px; } html.desk body.on .words { padding: 10px 14px; } }   /* 矮一点的手机：字小一点，别盖住收音机 */
+html.desk .embed { order: 2; margin-top: 10px; }
+html.desk .mail { order: 3; margin-top: 12px; background: rgba(239, 231, 219, .88); }
+@media (prefers-reduced-motion: reduce) { .scene.playing .reel { animation: none; } .scene .still, .scene .cut { transition: none; } }
