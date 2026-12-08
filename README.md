@@ -145,11 +145,11 @@ npm start
 除了磁带机，还有一个可选的样子：深夜的一张书桌。桌上每样东西都能点。
 
 - **收音机**：播放 / 暂停；顶上三个小键是上一段、播放、下一段。
-- **那摞磁带**：往期。
-- **墙上的便签**：近况。
-- **信**：写信给电台。
+- **那摞磁带**：磁带一盒盒拿下来立在桌上，挑一盒，它飞进收音机开始放。最左边的空白带是开新的一期。
+- **信**：信纸从信封里抽出来，变成写信的纸；寄出后对折，塞回信封。
+- **墙上的便签**：从图钉上取下来，拿到眼前看近况、写一条；看完钉回去。
 
-按播放后，台灯慢慢亮起来，磁带转，喇叭跟着轻轻鼓（喇叭是模拟的起伏，不是真的音量）。
+打开页面时台灯会闪一下亮起来；按播放后灯更暖，磁带转，喇叭跟着轻轻鼓（喇叭是模拟的起伏，不是真的音量）。
 
 打开方法：在「往期」里勾「书桌」，或者在网址后面加 `?skin=desk`（`?skin=tape` 换回磁带机）。画是我们自己用 Blender 做的，跟代码一样是 MIT 许可。
 
@@ -211,7 +211,7 @@ npm start   # http://127.0.0.1:8025
 
 **No chat frontend of your own?** You don't need one. The radio has its own page. Paste the persona you already use into `persona.md`, write notes in the page's Notes tab, and connect Claude.ai or ChatGPT as a custom connector if you want your chat AI to know about the radio. It doesn't have to be romantic: `persona.dj.example.md` is a plain late-night host.
 
-**Desk view (optional):** instead of the cassette deck, a desk at night where each object is a button: the radio plays and pauses (its three top keys are back / play / skip), the tape stack opens past episodes, the note on the wall opens notes, the letter lets you write. When it plays, the lamp warms up, the reels spin and the speakers pulse gently (a simulated pulse, not the real volume). Turn it on with the "Desk view" box in Episodes, or add `?skin=desk` to the URL (`?skin=tape` to switch back). The pictures were made by us in Blender and are MIT like the code.
+**Desk view (optional):** instead of the cassette deck, a desk at night where each object is a button. The radio plays and pauses (its three top keys are back / play / skip). The tape stack stands its tapes up on the desk; pick one and it flies into the radio (the blank one starts a new episode). The letter slides its paper out for you to write on, then folds it back in when sent. The note comes off the wall to show and add notes. The lamp flickers on when the page opens; while playing it glows warmer, the reels spin and the speakers pulse gently (a simulated pulse, not the real volume). Turn it on with the "Desk view" box in Episodes, or add `?skin=desk` to the URL (`?skin=tape` to switch back). The pictures were made by us in Blender and are MIT like the code.
 
 **MCP tools** for your AI: `radio_note` (leave a note the host reads before the next episode) and `radio_recent` (recent episodes, songs, what the host said, your letters). Remote: `POST /mcp` with `Authorization: Bearer AI_KEY`, or `/mcp/<AI_KEY>` for connectors that cannot set headers. Local stdio clients: `server/mcp-stdio.js`. `RADIO_WEBHOOK` gets a POST when you finish an episode or a secret one is ready.
 
