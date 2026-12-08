@@ -11,6 +11,8 @@
 
 ![磁带机](docs/deck.png)
 
+https://github.com/user-attachments/assets/902d5643-fd69-4287-a627-a5995006cfa4
+
 🎧 **先听一段**：[docs/sample.mp3](docs/sample.mp3)（47 秒：开场、一段音乐、回一封信。声音是 MiniMax 生成的，音乐是我们自己合成的）/ *Listen to a 47-second sample: an opening, a bit of music, a reply to a letter (MiniMax voice, original music).*
 
 ---
